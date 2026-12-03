@@ -3,7 +3,7 @@
 name: takt
 on:
   schedule:
-    - cron: '3-59/10 * * * *'   # Mitteilungen
+    - cron: '3,13,23,33,43,53 * * * *'   # Mitteilungen (alle 10 Min.)
     - cron: '17 4 1 * *'        # monatlich wach halten
   workflow_dispatch:
 
