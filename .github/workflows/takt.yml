@@ -1,0 +1,36 @@
+# Stößt alle ~10 Minuten den Versand fälliger KoSmo-Mitteilungen an.
+# Kein Passwort nötig: GitHub weist den Lauf mit einem signierten Ausweis (OIDC) aus, den der Server prüft.
+name: takt
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'   # Mitteilungen
+    - cron: '17 4 1 * *'        # monatlich wach halten
+  workflow_dispatch:
+
+jobs:
+  takt:
+    if: github.event.schedule != '17 4 1 * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      id-token: write
+    steps:
+      - name: Mitteilungen anstoßen
+        run: |
+          T=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=kosmo-takt" | jq -r .value)
+          curl -fsS --max-time 60 -X POST https://kosmo-ks.vercel.app/api/push -H "Content-Type: application/json" -d "{\"aktion\":\"takt\",\"oidc\":\"$T\"}"
+
+  # GitHub schaltet Zeitpläne in öffentlichen Repos nach 60 Tagen ohne Commit ab → monatlich ein leerer Commit
+  wach:
+    if: github.event.schedule == '17 4 1 * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "kosmo-takt"
+          git config user.email "kosmo-takt@users.noreply.github.com"
+          git commit --allow-empty -m "wach halten"
+          git push
